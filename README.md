@@ -50,6 +50,13 @@ redis-cli -p 6379 PING
 make docker-down
 ```
 
+## Project Status
+All core and extended milestones are complete and verified:
+- **Consensus & Replication:** Raft leader election, Pre-Vote, log matching, Section 5.4.2 commit rule, `ReadIndex` linearizable reads, `InstallSnapshot` compaction, and dynamic `ConfChange` (`ADDNODE` / `ADDLEARNER` / `REMOVENODE`).
+- **Scaling & Multi-Region:** Multi-Raft sharding (`--raft-groups=G`), `-CROSSSLOT` validation, `--preferred-region` election bias, and `READONLY` follower reads.
+- **Security & Protocol:** OpenSSL TLS (`--tls-cert`/`--tls-key`/`--tls-ca`), constant-time `AUTH` + `readonly`/`readwrite` ACLs, and extended `RESP2` commands (`GET`, `SET`, `DEL`, `EXISTS`, `MGET`, `MSET`, `SETNX`, `APPEND`, `INCR`, `DECR`, `STRLEN`, `KEYS`, `DBSIZE`, `FLUSHDB`/`FLUSHALL`, `INFO`, `CLUSTER`, `PING`).
+- **Verification:** `32/32` GoogleTest cases passing under Default, ThreadSanitizer, and AddressSanitizer + UBSan (`make test`, `make tsan`, `make asan`), 25 seeded fault-injection runs, Release benchmarks (`make bench`), and 3-node Linux `epoll` Docker Compose failover + restart durability.
+
 ## Documentation & Reports
 - [Design Note](docs/design-note.md) — Consistency model, `ReadIndex`, Multi-Raft, `ConfChange`, TLS/ACL, and multi-region design
 - [Fault-Injection Report](docs/fault-injection-report.md) — Safety invariants checked and the `seed=3` bug postmortem
