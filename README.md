@@ -69,7 +69,7 @@ make docker-down
   - Sequential 3-node Raft (`--fsync=none`): **21,986 ops/sec** `SET` (`p50 = 42.6 µs`), **28,617 ops/sec** `GET` (`ReadIndex`, `p50 = 33.0 µs`)
   - Leader failover recovery (`kill -> first committed SET`): **265.2 ms**
 - **Docker Durability:** Verified 3-node Linux `epoll` failover (`2s` recovery) and full volume-preserved restart (`docker-compose down` -> `up -d`).
-- **Remaining Non-Goals:** Cross-group 2PC transactions, non-string Redis types/TTLs, chunked multi-GB snapshot streaming, and WAL group-commit batching (see [Project Abstract](docs/project-abstract.md)).
+- **Remaining Non-Goals:** Cross-group 2PC transactions, non-string Redis types/TTLs, chunked multi-GB snapshot streaming, WAL group-commit batching, live multi-datacenter WAN benchmarks, and clock-bound leader leases (see [Project Abstract](docs/project-abstract.md)).
 
 ## Documentation & Reports
 - [Project Abstract](docs/project-abstract.md) — Updated goals, architecture summary, and remaining non-goals
