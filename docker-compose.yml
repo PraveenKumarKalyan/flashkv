@@ -1,0 +1,47 @@
+services:
+  node1:
+    build: .
+    container_name: flashkv-node1
+    command:
+      - --id=1
+      - --client-addr=0.0.0.0:6379
+      - --peer-addr=0.0.0.0:7001
+      - --peers=1=node1:7001,2=node2:7002,3=node3:7003
+      - --data-dir=/data
+    ports:
+      - "6379:6379"
+    volumes:
+      - node1-data:/data
+
+  node2:
+    build: .
+    container_name: flashkv-node2
+    command:
+      - --id=2
+      - --client-addr=0.0.0.0:6379
+      - --peer-addr=0.0.0.0:7002
+      - --peers=1=node1:7001,2=node2:7002,3=node3:7003
+      - --data-dir=/data
+    ports:
+      - "6380:6379"
+    volumes:
+      - node2-data:/data
+
+  node3:
+    build: .
+    container_name: flashkv-node3
+    command:
+      - --id=3
+      - --client-addr=0.0.0.0:6379
+      - --peer-addr=0.0.0.0:7003
+      - --peers=1=node1:7001,2=node2:7002,3=node3:7003
+      - --data-dir=/data
+    ports:
+      - "6381:6379"
+    volumes:
+      - node3-data:/data
+
+volumes:
+  node1-data:
+  node2-data:
+  node3-data:

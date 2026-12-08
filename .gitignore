@@ -1,0 +1,12 @@
+build/
+build-*/
+third_party/
+.cache/
+.vscode/
+data/
+*.o
+*.a
+*.d
+*.swp
+.DS_Store
+compile_commands.json

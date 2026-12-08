@@ -1,0 +1,6 @@
+build/
+build-*/
+third_party/
+data/
+.git/
+.DS_Store
