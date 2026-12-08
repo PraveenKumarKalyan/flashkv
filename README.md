@@ -1,6 +1,6 @@
 # FlashKV
 
-A fault-tolerant, Redis-compatible (`RESP2`) key-value store implemented in **C++20**, backed by **Raft** consensus (with Multi-Raft sharding, dynamic cluster membership, TLS/ACL auth, and multi-region optimizations).
+A fault-tolerant, Redis-compatible (`RESP2`) key-value store implemented in **C++20**, backed by **Raft** consensus (with Multi-Raft sharding, dynamic membership, OpenSSL TLS/ACL auth, and multi-region optimizations).
 
 ## Architecture
 
@@ -13,7 +13,7 @@ flowchart LR
     Node -->|"Tick() / Step()"| Raft["Pure Sans-I/O RaftNode (Pre-Vote + ConfChange)"]
     Raft -->|"Meta / WAL / Snapshot"| WAL["WalStorage (CRC32 + fsync)"]
     Raft -->|"Committed Entries"| KV["ShardedStore (N shards + shared_mutex)"]
-    Raft -->|"Outbound RPCs"| Net
+    Node -->|"Outbound RPCs"| Net
 ```
 
 ## Features
@@ -25,7 +25,8 @@ flowchart LR
 - **Multi-Region Support:** `--region`, `--preferred-region` election bias, Pre-Vote, non-voting learners, and `READONLY` follower reads (`--follower-read`).
 - **Durable Persistence (`WalStorage`):** Atomic `meta.dat` (`currentTerm`, `votedFor`), IEEE CRC32-framed `wal.log` with torn-tail crash repair, and atomic `snapshot.dat` compaction.
 
-## Quick Start
+## Prerequisites & Quick Start
+Requires **CMake >= 3.20**, **Ninja**, a **C++20** compiler (`Clang` or `GCC`), **OpenSSL**, and optionally **Docker / Docker Compose** and **`redis-cli`**.
 
 ```bash
 make build      # Build flashkv, flashkv_bench, and flashkv_tests (CMake + Ninja)
@@ -33,6 +34,17 @@ make test       # Run all 32 unit, fault-injection, security, WAL, and cluster t
 make tsan       # Run full test suite under ThreadSanitizer
 make asan       # Run full test suite under AddressSanitizer + UBSan
 make bench      # Build Release and run benchmark suite
+```
+
+### Example CLI Usage
+```bash
+# Single-node mode with password auth
+./build-release/flashkv --single-node --client-addr=127.0.0.1:6379 --requirepass=secret
+
+# 3-node cluster node with 4 Raft groups and follower reads enabled
+./build-release/flashkv --id=1 --client-addr=127.0.0.1:6379 --peer-addr=127.0.0.1:7001 \
+  --peers=1=127.0.0.1:7001,2=127.0.0.1:7002,3=127.0.0.1:7003 \
+  --data-dir=./data/node1 --raft-groups=4 --follower-read
 ```
 
 ### 60-Second Failover Demo
@@ -50,14 +62,17 @@ redis-cli -p 6379 PING
 make docker-down
 ```
 
-## Project Status
-All core and extended milestones are complete and verified:
-- **Consensus & Replication:** Raft leader election, Pre-Vote, log matching, Section 5.4.2 commit rule, `ReadIndex` linearizable reads, `InstallSnapshot` compaction, and dynamic `ConfChange` (`ADDNODE` / `ADDLEARNER` / `REMOVENODE`).
-- **Scaling & Multi-Region:** Multi-Raft sharding (`--raft-groups=G`), `-CROSSSLOT` validation, `--preferred-region` election bias, and `READONLY` follower reads.
-- **Security & Protocol:** OpenSSL TLS (`--tls-cert`/`--tls-key`/`--tls-ca`), constant-time `AUTH` + `readonly`/`readwrite` ACLs, and extended `RESP2` commands (`GET`, `SET`, `DEL`, `EXISTS`, `MGET`, `MSET`, `SETNX`, `APPEND`, `INCR`, `DECR`, `STRLEN`, `KEYS`, `DBSIZE`, `FLUSHDB`/`FLUSHALL`, `INFO`, `CLUSTER`, `PING`).
-- **Verification:** `32/32` GoogleTest cases passing under Default, ThreadSanitizer, and AddressSanitizer + UBSan (`make test`, `make tsan`, `make asan`), 25 seeded fault-injection runs, Release benchmarks (`make bench`), and 3-node Linux `epoll` Docker Compose failover + restart durability.
+## Project Status & Headline Results
+- **Test & Sanitizer Suite:** `32/32` GoogleTest cases pass under Default, ThreadSanitizer, and AddressSanitizer + UBSan, including 25 seeded `SimCluster` fault-injection runs (packet drop/duplication/reordering, partitions, crashes, snapshots).
+- **Benchmarks (Apple M4, Release):**
+  - Single-node (`redis-benchmark -c 50 -n 50000`): **199,203 ops/sec** (`SET`), **193,798 ops/sec** (`GET`)
+  - Sequential 3-node Raft (`--fsync=none`): **21,986 ops/sec** `SET` (`p50 = 42.6 µs`), **28,617 ops/sec** `GET` (`ReadIndex`, `p50 = 33.0 µs`)
+  - Leader failover recovery (`kill -> first committed SET`): **265.2 ms**
+- **Docker Durability:** Verified 3-node Linux `epoll` failover (`2s` recovery) and full volume-preserved restart (`docker-compose down` -> `up -d`).
+- **Remaining Non-Goals:** Cross-group 2PC transactions, non-string Redis types/TTLs, chunked multi-GB snapshot streaming, and WAL group-commit batching (see [Project Abstract](docs/project-abstract.md)).
 
 ## Documentation & Reports
+- [Project Abstract](docs/project-abstract.md) — Updated goals, architecture summary, and remaining non-goals
 - [Design Note](docs/design-note.md) — Consistency model, `ReadIndex`, Multi-Raft, `ConfChange`, TLS/ACL, and multi-region design
 - [Fault-Injection Report](docs/fault-injection-report.md) — Safety invariants checked and the `seed=3` bug postmortem
 - [Benchmark Report](docs/benchmark-report.md) — 1-node vs 3-node vs 5-node latency (`p50`/`p99`/`p99.9`), recovery time, and `redis-benchmark` comparison
